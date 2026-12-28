@@ -153,8 +153,9 @@ export function isLoreBaseWriting() {
  * this one.
  * @param {string} bookName
  * @param {string} uid - The entry's uid
- * @param {{comment: string, content: string, keys?: string[]}} fields - Its title and text, and its SillyTavern keys when
- *   given, as Entity-Lore's rewrite gives them; LoreBase's own keys stay as they are
+ * @param {{comment: string, content: string, keys?: string[], position?: number, depth?: number,
+ *   role?: number}} fields - Its title and text, optional SillyTavern keys and optional Entity-Lore placement;
+ *   LoreBase's own keys stay as they are
  * @param {object} settings - VectFox settings
  * @returns {Promise<{isDecided: boolean, failure: {title: string, detail: string}|null, vectorProblem: string|null}>}
  *   isDecided: whether LoreBase decides the entry as saved; failure: why its vectors were not written; vectorProblem:

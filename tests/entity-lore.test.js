@@ -325,6 +325,17 @@ describe('a run (§4.2 to §4.6)', () => {
         expect(progressTracker.complete).toHaveBeenCalledWith(true, '1 entry written');
     });
 
+    it('writes the configured position into the Entity-Lore entry it creates, and into no other LoreBase entry', async () => {
+        host.settings = { ...host.settings, entity_lore_delivery_position: 'at_depth', entity_lore_delivery_depth: 6 };
+        host.events = eventsNaming('Tamsin', 12);
+        await runAfterEventBase();
+
+        expect(createLorebookEntry).toHaveBeenCalledWith(BOOK, expect.objectContaining({
+            comment: 'Tamsin', position: 4, depth: 6, role: 0,
+        }));
+        expect(createLorebookEntry).toHaveBeenCalledTimes(1);
+    });
+
     it("asks nothing about the chat's character, the persona, a name in a book the chat loads or in the card's description, or one below Write at", async () => {
         host.events = [
             ...eventsNaming('Keeper Orrin', 15), ...eventsNaming('Wren', 14), ...eventsNaming('Brannoc', 13), ...eventsNaming('Biscuit', 12),
@@ -370,6 +381,17 @@ describe('a run (§4.2 to §4.6)', () => {
         expect(regenerateKeysOfEntries).toHaveBeenCalledWith(BOOK, [expect.objectContaining({ uid: 3 })], host.settings);
         expect(progressTracker.updateCurrentItem).toHaveBeenCalledWith('Catching up Tamsin, 1 of 1');
         expect(progressTracker.complete).toHaveBeenCalledWith(true, '0 entries written, 1 caught up');
+    });
+
+    it('writes the configured position into an Entity-Lore entry it catches up', async () => {
+        host.settings = { ...host.settings, entity_lore_delivery_position: 'before_character', entity_lore_delivery_depth: 99 };
+        host.events = eventsNaming('Tamsin', 40);
+        writtenTamsin(host.events[9].timeline_sort_key);
+        await runAfterEventBase();
+
+        expect(saveEntryWithVectors).toHaveBeenCalledWith(BOOK, '3', {
+            comment: 'Tamsin', content: entryAbout('Tamsin'), keys: ['Tamsin', 'the salt trader'], position: 0,
+        }, host.settings);
     });
 
     it('puts an entry it catches up back in the selection in use, where the user had turned it off', async () => {

@@ -6,10 +6,7 @@
  * block for each place in the prompt they take, each pick in a tag of its own.
  */
 import { describe, expect, it } from 'vitest';
-import { LOREBASE_DELIVERY_POSITION } from '../src/shared/constants.js';
-import {
-    addedBooksToLoad, armScan, chatLoreEntriesOf, loreBaseDeliveryPlacement, scanDeliveries, scanKey,
-} from '../src/features/lorebase/lorebase-delivery-core.js';
+import { addedBooksToLoad, armScan, chatLoreEntriesOf, scanDeliveries, scanKey } from '../src/features/lorebase/lorebase-delivery-core.js';
 
 const sentPick = (uid, extra = {}) => ({ bookName: 'Harbor Atlas', uid, title: `entry ${uid}`, hasFrame: false, ...extra });
 
@@ -71,31 +68,6 @@ describe('scanDeliveries', () => {
 
     it('sends nothing when nothing was picked', () => {
         expect(scanDeliveries([]).size).toBe(0);
-    });
-});
-
-describe('loreBaseDeliveryPlacement', () => {
-    it('keeps World Info placement by default and for an unknown saved position', () => {
-        expect(loreBaseDeliveryPlacement({})).toBeNull();
-        expect(loreBaseDeliveryPlacement({ lorebase_delivery_position: 'unknown' })).toBeNull();
-    });
-
-    it('maps the before and after choices to World Info positions and clears depth-only fields', () => {
-        expect(loreBaseDeliveryPlacement({ lorebase_delivery_position: LOREBASE_DELIVERY_POSITION.BEFORE_CHARACTER }))
-            .toEqual({ position: 0, depth: null, role: null, outletName: '' });
-        expect(loreBaseDeliveryPlacement({ lorebase_delivery_position: LOREBASE_DELIVERY_POSITION.AFTER_CHARACTER }))
-            .toEqual({ position: 1, depth: null, role: null, outletName: '' });
-    });
-
-    it('maps in-chat to World Info depth with a system role and clamps the saved depth', () => {
-        expect(loreBaseDeliveryPlacement({ lorebase_delivery_position: LOREBASE_DELIVERY_POSITION.AT_DEPTH, lorebase_delivery_depth: 7 }))
-            .toEqual({ position: 4, depth: 7, role: 0, outletName: '' });
-        expect(loreBaseDeliveryPlacement({ lorebase_delivery_position: LOREBASE_DELIVERY_POSITION.AT_DEPTH, lorebase_delivery_depth: -4 }))
-            .toEqual({ position: 4, depth: 0, role: 0, outletName: '' });
-        expect(loreBaseDeliveryPlacement({ lorebase_delivery_position: LOREBASE_DELIVERY_POSITION.AT_DEPTH, lorebase_delivery_depth: 500 }))
-            .toEqual({ position: 4, depth: 50, role: 0, outletName: '' });
-        expect(loreBaseDeliveryPlacement({ lorebase_delivery_position: LOREBASE_DELIVERY_POSITION.AT_DEPTH, lorebase_delivery_depth: 'nope' }))
-            .toEqual({ position: 4, depth: 2, role: 0, outletName: '' });
     });
 });
 
@@ -185,29 +157,6 @@ describe('armScan', () => {
             [1, undefined, '<VectLorebook>\n<Tide_Tables>\nThe tide turns at noon.\n</Tide_Tables>\n</VectLorebook>'],
             [0, 4, '<VectLorebook>\n<lamp>\nThe lamp burns.\n</lamp>\n</VectLorebook>'],
         ]);
-    });
-
-    it('puts every pick in one block at the configured placement without changing the loaded entries', () => {
-        const loaded = loadedScan();
-        loaded.globalLore[0].role = 2;
-        loaded.globalLore[0].outletName = 'old-outlet';
-        const deliveries = new Map([
-            ['Harbor Atlas.0', whole('Lantern Room')],
-            ['Harbor Atlas.1', whole('Tide Tables')],
-            ['Keeper Notes.7', whole("Oil's Store")],
-        ]);
-        const placementOverride = loreBaseDeliveryPlacement({
-            lorebase_delivery_position: LOREBASE_DELIVERY_POSITION.AT_DEPTH, lorebase_delivery_depth: 6,
-        });
-        const { forced, blocks } = armScan(loaded, { takingPartUidsOf, deliveries, placementOverride });
-
-        expect(forced).toHaveLength(1);
-        expect(forced[0]).toMatchObject({ position: 4, depth: 6, role: 0, outletName: '' });
-        expect(forced[0].content).toContain('<Lantern_Room>');
-        expect(forced[0].content).toContain('<Tide_Tables>');
-        expect(forced[0].content).toContain('<Oils_Store>');
-        expect(blocks).toHaveLength(1);
-        expect(loaded.globalLore[0]).toMatchObject({ position: 4, depth: 2, role: 2, outletName: 'old-outlet' });
     });
 
     it("names a pick's tag by the words of its title, so it closes as it opens, and never twice in a block", () => {

@@ -129,7 +129,10 @@ vi.mock('../src/features/lorebase/index.js', () => ({
     prepareLoreBesideRetrieval: vi.fn(async () => {}),
 }));
 vi.mock('../src/features/entity-lore/index.js', () => ({
-    ENTITY_LORE_SETTING: { enabled: 'entity_lore_enabled', writeAtEvents: 'entity_lore_write_at_events', catchUpEveryEvents: 'entity_lore_catch_up_every_events' },
+    ENTITY_LORE_SETTING: {
+        enabled: 'entity_lore_enabled', writeAtEvents: 'entity_lore_write_at_events', catchUpEveryEvents: 'entity_lore_catch_up_every_events',
+        deliveryPosition: 'entity_lore_delivery_position', deliveryDepth: 'entity_lore_delivery_depth',
+    },
     CATCH_UP_EVERY_EVENTS: { default: 30 },
     WRITE_AT_EVENTS: { default: 10 },
     onEntityLoreChange: vi.fn(),
@@ -253,12 +256,12 @@ describe('settings panel write-back', () => {
         expect(panel.settings.depth).toBe(2);
     });
 
-    it("starts LoreBase delivery at World Info positions and keeps a saved override", async () => {
+    it("starts Entity-Lore delivery at World Info positions and keeps a saved writing position", async () => {
         expect((await loadPage({})).extension_settings.vectfox).toMatchObject({
-            lorebase_delivery_position: 'world_info', lorebase_delivery_depth: 2,
+            entity_lore_delivery_position: 'world_info', entity_lore_delivery_depth: 2,
         });
-        expect((await loadPage({ lorebase_delivery_position: 'at_depth', lorebase_delivery_depth: 8 })).extension_settings.vectfox)
-            .toMatchObject({ lorebase_delivery_position: 'at_depth', lorebase_delivery_depth: 8 });
+        expect((await loadPage({ entity_lore_delivery_position: 'at_depth', entity_lore_delivery_depth: 8 })).extension_settings.vectfox)
+            .toMatchObject({ entity_lore_delivery_position: 'at_depth', entity_lore_delivery_depth: 8 });
     });
 
     it('lets a migration read a saved key before the defaults go in', async () => {

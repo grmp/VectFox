@@ -49,9 +49,10 @@
  */
 
 import { describe, it, expect } from 'vitest';
+import { ENTITY_LORE_DELIVERY_POSITION } from '../src/shared/constants.js';
 import {
-    CATCH_UP_EVERY_EVENTS, ENTITY_LORE_FIX_AT, ENTITY_LORE_NEED, ENTITY_STATE, ENTRIES_PER_AUTOMATIC_RUN, ENTRY_UPDATE, EVENT_SLICE_TOKENS, EXCLUSION,
-    NAMES_CHANGED_BY, RECORD_STATE, REWRITE_ANYWAY_TEXT, WRITE_AT_EVENTS, catchUpEveryEventsOf, dueCounts, entityLoreBlocker, entityLoreStates, entriesForName,
+    CATCH_UP_EVERY_EVENTS, ENTITY_LORE_FIX_AT, ENTITY_LORE_NEED, ENTITY_LORE_SETTING, ENTITY_STATE, ENTRIES_PER_AUTOMATIC_RUN, ENTRY_UPDATE, EVENT_SLICE_TOKENS, EXCLUSION,
+    NAMES_CHANGED_BY, RECORD_STATE, REWRITE_ANYWAY_TEXT, WRITE_AT_EVENTS, catchUpEveryEventsOf, dueCounts, entityLoreBlocker, entityLoreDeliveryFields, entityLoreStates, entriesForName,
     entriesForRun, entryContentHash, entryKeysOf, eventsAfterLastRead, exclusionOf, heldLinks, isEntityLoreOn,
     isCharacterLocked, isWrittenAfreshAfter, nameCheckTitles, readEntityLoreRecord, recordOfName, runNowQuestion, runOutcomeText,
     sliceEventLines, splitQuestion, withBookName,
@@ -81,6 +82,26 @@ describe('the settings', () => {
         expect([catchUpEveryEventsOf(null), catchUpEveryEventsOf(45.7), catchUpEveryEventsOf(5), catchUpEveryEventsOf(500)])
             .toEqual([CATCH_UP_EVERY_EVENTS.default, 45, CATCH_UP_EVERY_EVENTS.min, CATCH_UP_EVERY_EVENTS.max]);
         expect([WRITE_AT_EVENTS, CATCH_UP_EVERY_EVENTS]).toEqual([{ default: 10, min: 3, max: 50 }, { default: 30, min: 10, max: 100 }]);
+    });
+
+    it('maps only Entity-Lore\'s writing position to World Info fields, with Depth clamped', () => {
+        const settings = (position, depth) => ({
+            [ENTITY_LORE_SETTING.deliveryPosition]: position, [ENTITY_LORE_SETTING.deliveryDepth]: depth,
+        });
+        expect(entityLoreDeliveryFields({})).toEqual({});
+        expect(entityLoreDeliveryFields(settings('unknown', 4))).toEqual({});
+        expect(entityLoreDeliveryFields(settings(ENTITY_LORE_DELIVERY_POSITION.BEFORE_CHARACTER, 4)))
+            .toEqual({ position: 0 });
+        expect(entityLoreDeliveryFields(settings(ENTITY_LORE_DELIVERY_POSITION.AFTER_CHARACTER, 4)))
+            .toEqual({ position: 1 });
+        expect(entityLoreDeliveryFields(settings(ENTITY_LORE_DELIVERY_POSITION.AT_DEPTH, 7)))
+            .toEqual({ position: 4, depth: 7, role: 0 });
+        expect(entityLoreDeliveryFields(settings(ENTITY_LORE_DELIVERY_POSITION.AT_DEPTH, -2)))
+            .toEqual({ position: 4, depth: 0, role: 0 });
+        expect(entityLoreDeliveryFields(settings(ENTITY_LORE_DELIVERY_POSITION.AT_DEPTH, 500)))
+            .toEqual({ position: 4, depth: 50, role: 0 });
+        expect(entityLoreDeliveryFields(settings(ENTITY_LORE_DELIVERY_POSITION.AT_DEPTH, 'nope')))
+            .toEqual({ position: 4, depth: 2, role: 0 });
     });
 });
 

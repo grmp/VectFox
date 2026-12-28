@@ -16,6 +16,7 @@ import { getCurrentChatId } from '../../sillytavern/chat.js';
 import { log } from '../../sillytavern/log.js';
 import { confirmPopup } from '../../sillytavern/popup.js';
 import { extension_settings, saveSettingsDebounced } from '../../sillytavern/settings.js';
+import { ENTITY_LORE_DELIVERY_DEPTH_DEFAULT, ENTITY_LORE_DELIVERY_POSITION } from '../../shared/constants.js';
 import { showSubTab } from '../../shared/gui-dna/gene-behaviours.js';
 import { listViewAfterSearchWord } from '../../shared/list-view-on-search.js';
 import {
@@ -224,6 +225,23 @@ export function bindEntityLoreCard(settings) {
     bindNumberSetting(settings, {
         id: id.catchUpEvery, key: ENTITY_LORE_SETTING.catchUpEveryEvents, initial: catchUpEveryEventsOf(settings[ENTITY_LORE_SETTING.catchUpEveryEvents]), isInteger: true,
     });
+    const positionInput = elementOf(id.deliveryPosition);
+    if (positionInput) positionInput.value = settings[ENTITY_LORE_SETTING.deliveryPosition] ?? ENTITY_LORE_DELIVERY_POSITION.WORLD_INFO;
+    const paintDeliveryDepth = () => {
+        const row = elementOf(id.deliveryDepthRow);
+        if (row) row.style.display = settings[ENTITY_LORE_SETTING.deliveryPosition] === ENTITY_LORE_DELIVERY_POSITION.AT_DEPTH ? '' : 'none';
+    };
+    positionInput?.addEventListener('change', (event) => {
+        settings[ENTITY_LORE_SETTING.deliveryPosition] = event.currentTarget.value;
+        Object.assign(extension_settings.vectfox, settings);
+        saveSettingsDebounced();
+        paintDeliveryDepth();
+    });
+    bindNumberSetting(settings, {
+        id: id.deliveryDepth, key: ENTITY_LORE_SETTING.deliveryDepth,
+        initial: settings[ENTITY_LORE_SETTING.deliveryDepth] ?? ENTITY_LORE_DELIVERY_DEPTH_DEFAULT, isInteger: true,
+    });
+    paintDeliveryDepth();
     for (const countId of [id.writeAt, id.catchUpEvery]) elementOf(countId)?.addEventListener('input', readAfterCountChange);
     elementOf(id.runNow)?.addEventListener('click', () => {
         runNow().catch(error => log.error(`${LOG} Run now failed:`, error));

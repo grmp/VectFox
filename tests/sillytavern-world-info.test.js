@@ -169,6 +169,13 @@ describe('createLorebookEntry', () => {
         expect(saveWorldInfo.mock.invocationCallOrder[0]).toBeLessThan(reloadEditor.mock.invocationCallOrder[0]);
     });
 
+    it('stores optional World Info placement fields in the new entry', async () => {
+        await createLorebookEntry('Harbor Atlas', {
+            comment: 'Tamsin', keys: ['Tamsin'], content: 'A salt trader.', position: 4, depth: 6, role: 0,
+        });
+        expect(saveWorldInfo.mock.calls[0][1].entries[1]).toMatchObject({ position: 4, depth: 6, role: 0 });
+    });
+
     it('refuses a book SillyTavern lacks, or an entry it finds no uid for, saving nothing', async () => {
         await expect(createLorebookEntry('Lost Charts', { comment: 'Tamsin', keys: [], content: '' })).rejects.toThrow('SillyTavern has no lorebook named "Lost Charts".');
         createWorldInfoEntry.mockReturnValueOnce(undefined);
@@ -209,6 +216,18 @@ describe('saveLorebookEntry', () => {
         await saveLorebookEntry('Harbor Atlas', '0', { comment: 'Lighthouse', content: 'It stands.', keys });
         keys.push('tower');
         expect(saveWorldInfo.mock.calls[0][1].entries[0]).toEqual({ uid: 0, comment: 'Lighthouse', content: 'It stands.', key: ['beacon', 'lamp'] });
+    });
+
+    it('stores optional placement fields and leaves them and the other placement untouched when omitted', async () => {
+        host.books['Harbor Atlas'].entries[4] = {
+            uid: 4, comment: 'Pier', content: 'Old.', position: 4, depth: 3, role: 2, outletName: 'old-outlet',
+        };
+        await saveLorebookEntry('Harbor Atlas', '4', { comment: 'Old pier', content: 'Its planks are gone.', position: 0 });
+        expect(saveWorldInfo.mock.calls[0][1].entries[4]).toMatchObject({ position: 0, depth: 3, role: 2, outletName: 'old-outlet' });
+
+        host.books['Harbor Atlas'].entries[4] = saveWorldInfo.mock.calls[0][1].entries[4];
+        await saveLorebookEntry('Harbor Atlas', '4', { comment: 'Old pier', content: 'Its planks are gone.' });
+        expect(saveWorldInfo.mock.calls[1][1].entries[4]).toMatchObject({ position: 0, depth: 3, role: 2, outletName: 'old-outlet' });
     });
 
     it('refuses a book or an entry SillyTavern lacks, saving nothing', async () => {

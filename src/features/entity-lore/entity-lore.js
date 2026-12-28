@@ -87,7 +87,7 @@ import {
 } from '../lorebase/index.js';
 import {
     ENTITY_LORE_SETTING, ENTITY_STATE, ENTRIES_PER_AUTOMATIC_RUN, ENTRY_UPDATE, RECORD_STATE, catchUpEveryEventsOf, dueCounts,
-    entityLoreBlocker as blockerOf, entityLoreStates, entriesForName, entriesForRun, entryContentHash, entryKeysOf, eventsAfterLastRead,
+    entityLoreBlocker as blockerOf, entityLoreDeliveryFields, entityLoreStates, entriesForName, entriesForRun, entryContentHash, entryKeysOf, eventsAfterLastRead,
     heldLinks, isEntityLoreOn, isSameName, isWrittenAfreshAfter, nameCheckTitles,
     namesMatchedTo, npcBookName, readEntityLoreRecord, recordOfName, runNowQuestion, runOutcomeText, sliceEventLines,
     splitQuestion, withBookName, withBookStartedOver, withCharacterLocked, withMergedEntry, withMissingEntriesDeleted, withNameAllowedAgain,
@@ -1072,7 +1072,9 @@ async function bookEntryOf(job, uid) {
 async function saveNewEntry(job, pick, otherNames, { content, lastReadEventSortKey }) {
     const bookName = await chatBook(job);
     if (!bookName) return true;
-    const uid = await createLorebookEntry(bookName, { comment: pick.name, keys: entryKeysOf({ name: pick.name, otherNames }), content });
+    const uid = await createLorebookEntry(bookName, {
+        comment: pick.name, keys: entryKeysOf({ name: pick.name, otherNames }), content, ...entityLoreDeliveryFields(job.settings),
+    });
     selectWrittenEntry(job, uid);
     job.record = withWrittenEntry(job.record, pick.name, { uid, writtenAtEvents: pick.eventCount, lastReadEventSortKey, content });
     saveRecord(job);
@@ -1138,7 +1140,9 @@ async function saveUpdatedEntry(job, pick, otherNames, { content, lastReadEventS
     await chatBook(job);
     selectWrittenEntry(job, pick.uid);
     const keys = entryKeysOf({ name: pick.name, otherNames }, entry.key ?? []);
-    const { failure } = await saveEntryWithVectors(job.record.bookName, pick.uid, { comment: entry.comment, content, keys }, job.settings);
+    const { failure } = await saveEntryWithVectors(job.record.bookName, pick.uid, {
+        comment: entry.comment, content, keys, ...entityLoreDeliveryFields(job.settings),
+    }, job.settings);
     if (failure) log.warn(`${LOG} ${pick.name}: its vectors could not be written; LoreBase writes them with the book's next keys and vectors:`, failure.detail);
     job.record = withWrittenEntry(job.record, pick.name, { uid: pick.uid, writtenAtEvents: pick.eventCount, lastReadEventSortKey, content });
     saveRecord(job);

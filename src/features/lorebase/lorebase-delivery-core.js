@@ -4,14 +4,10 @@
  * armed with them. In the scan's copy of the books, every entry LoreBase decides loses its keys, so SillyTavern's keyword
  * step skips it, and the picks go in as one <VectLorebook> block for each place in the prompt they take, so the prompt
  * shows what LoreBase sent: each pick inside a tag of its own, and the block force-activated as its most needed pick, which
- * SillyTavern loaded, so it goes where that entry goes unless the delivery setting overrides the placement. The book file is
- * never changed. And which books added to the
+ * SillyTavern loaded, so it goes where that entry goes. The book file is never changed. And which books added to the
  * chat through LoreBase a scan still lacks, with their entries as SillyTavern's chat lore holds them (L1 of
  * InternalProject/Vectfox/plans/entity-lore.md). Pure: no SillyTavern, no network.
  */
-import {
-    LOREBASE_DELIVERY_DEPTH_DEFAULT, LOREBASE_DELIVERY_DEPTH_MAX, LOREBASE_DELIVERY_DEPTH_MIN, LOREBASE_DELIVERY_POSITION,
-} from '../../shared/constants.js';
 import { withoutDecoratorLines } from './lorebase-decorators-core.js';
 import { isDecidedEntry } from './lorebase-reply-core.js';
 
@@ -22,35 +18,8 @@ export const LOREBOOK_TAG = 'VectLorebook';
 const SCAN_LISTS = ['globalLore', 'characterLore', 'chatLore', 'personaLore'];
 // SillyTavern's World Info positions that take more than the position to place an entry: at a depth, by its depth and
 // role, and an outlet, by its name.
-const BEFORE_CHARACTER_POSITION = 0;
-const AFTER_CHARACTER_POSITION = 1;
 const AT_DEPTH_POSITION = 4;
 const OUTLET_POSITION = 7;
-const SYSTEM_ROLE = 0;
-
-/**
- * The placement override for LoreBase's blocks, or null to keep each entry's World Info placement. The settings are
- * read for every scan, so changing them takes effect on the next reply without changing any lorebook entry.
- * @param {object} settings - VectFox settings
- * @returns {{position: number, depth: number|null, role: number|null, outletName: string}|null}
- */
-export function loreBaseDeliveryPlacement(settings) {
-    const position = settings?.lorebase_delivery_position ?? LOREBASE_DELIVERY_POSITION.WORLD_INFO;
-    const parsedDepth = Number.parseInt(settings?.lorebase_delivery_depth, 10);
-    const depth = Number.isFinite(parsedDepth)
-        ? Math.min(LOREBASE_DELIVERY_DEPTH_MAX, Math.max(LOREBASE_DELIVERY_DEPTH_MIN, parsedDepth))
-        : LOREBASE_DELIVERY_DEPTH_DEFAULT;
-    switch (position) {
-        case LOREBASE_DELIVERY_POSITION.BEFORE_CHARACTER:
-            return { position: BEFORE_CHARACTER_POSITION, depth: null, role: null, outletName: '' };
-        case LOREBASE_DELIVERY_POSITION.AFTER_CHARACTER:
-            return { position: AFTER_CHARACTER_POSITION, depth: null, role: null, outletName: '' };
-        case LOREBASE_DELIVERY_POSITION.AT_DEPTH:
-            return { position: AT_DEPTH_POSITION, depth, role: SYSTEM_ROLE, outletName: '' };
-        default:
-            return null;
-    }
-}
 
 /**
  * The books added to the chat through LoreBase that a scan still lacks (L1 of entity-lore.md): each once, in the order
@@ -100,14 +69,13 @@ export function scanDeliveries(sentPicks) {
 }
 
 /** Where SillyTavern puts an entry in the prompt: its position, with the depth and role, or outlet, that position reads. */
-function placementOf(entry, placementOverride = null) {
-    const placed = placementOverride ? { ...entry, ...placementOverride } : entry;
-    const isAtDepth = placed.position === AT_DEPTH_POSITION;
+function placementOf(entry) {
+    const isAtDepth = entry.position === AT_DEPTH_POSITION;
     return JSON.stringify([
-        placed.position ?? null,
-        isAtDepth ? placed.depth ?? null : null,
-        isAtDepth ? placed.role ?? null : null,
-        placed.position === OUTLET_POSITION ? placed.outletName ?? null : null,
+        entry.position ?? null,
+        isAtDepth ? entry.depth ?? null : null,
+        isAtDepth ? entry.role ?? null : null,
+        entry.position === OUTLET_POSITION ? entry.outletName ?? null : null,
     ]);
 }
 
@@ -151,23 +119,20 @@ function lorebookBlock(picks) {
  * it holds. Keys are blanked by giving the entry a new empty list, as the scan's entries share their key lists with
  * SillyTavern's cached book. The picks go in as one block for each place in the prompt they take (lorebookBlock),
  * most needed first: a block is its most needed pick as the scan loaded it, its own keys, position, depth, role and
- * order kept unless placementOverride replaces them, so it goes where that entry goes or where the setting puts every
- * block, with the block as its content, and no inclusion group or chance, so the block goes in whole (§5.7). A delivery
- * whose entry the scan does not hold, or no longer decides, is not sent.
+ * order kept, so it goes where that entry goes, with the block as its content, and no inclusion group or chance, so
+ * the block goes in whole (§5.7). A delivery whose entry the scan does not hold, or no longer decides, is not sent.
  * @param {{[list: string]: object[]}} loaded - WORLDINFO_ENTRIES_LOADED's data; its entries are changed in place
  * @param {object} lore
  * @param {(bookName: string) => Set<string>|null} lore.takingPartUidsOf - A book's selected uids where it takes part in
  *   this scan (D11), or null where LoreBase decides none of its entries
  * @param {Map<string, {title: string, hasFrame: boolean, jevChance?: number|null}>|null} lore.deliveries - From
  *   scanDeliveries, for this scan's reply, or null for a scan that is not one
- * @param {{position: number, depth: number|null, role: number|null, outletName: string}|null} lore.placementOverride -
- *   The configured placement for every block, or null to keep each entry's World Info placement
  * @returns {{forced: object[], sentCount: number, blocks: Array<{key: string, picks: Array<{bookName: string,
  *   uid: number|string, title: string, jevChance: number|null}>}>}} The blocks' forced activations, for
  *   WORLDINFO_FORCE_ACTIVATE; how many picks they carry; and each block's picks, most needed first, by the scan key of
  *   the entry that carries it, for the reply lore list
  */
-export function armScan(loaded, { takingPartUidsOf, deliveries, placementOverride = null }) {
+export function armScan(loaded, { takingPartUidsOf, deliveries }) {
     const sent = new Map();
     for (const list of SCAN_LISTS) {
         for (const entry of loaded[list] ?? []) {
@@ -184,13 +149,12 @@ export function armScan(loaded, { takingPartUidsOf, deliveries, placementOverrid
     for (const key of deliveries?.keys() ?? []) {
         const pick = sent.get(key);
         if (!pick) continue;
-        const placement = placementOf(pick.entry, placementOverride);
+        const placement = placementOf(pick.entry);
         if (!blocks.has(placement)) blocks.set(placement, []);
         blocks.get(placement).push(pick);
     }
     const forced = [...blocks.values()].map(picks => ({
         ...picks[0].entry,
-        ...(placementOverride ?? {}),
         content: lorebookBlock(picks.map(({ entry, delivery }) => ({
             text: withoutDecoratorLines(entry.content), title: delivery.title, uid: entry.uid, hasFrame: delivery.hasFrame,
         }))),

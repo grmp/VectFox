@@ -150,6 +150,13 @@ async function saveBookNow(bookName, book) {
     reloadEditor(bookName);
 }
 
+// Optional World Info placement fields, written only by Entity-Lore's generation paths. Other callers leave them out.
+function assignPlacement(entry, { position, depth, role }) {
+    if (position !== undefined) entry.position = position;
+    if (depth !== undefined) entry.depth = depth;
+    if (role !== undefined) entry.role = role;
+}
+
 /**
  * Add an entry to a lorebook as SillyTavern's /createentry command does: the book loaded (a copy of SillyTavern's), a
  * new entry from SillyTavern's template at the book's first free uid, so every field not set here keeps SillyTavern's
@@ -157,17 +164,18 @@ async function saveBookNow(bookName, book) {
  * shown as its memo, its keys and its text set; then the book saved at once and its editor drawn again.
  * SillyTavern's save does not read the server's answer, so a save the server refused goes unseen here.
  * @param {string} bookName
- * @param {{comment: string, keys: string[], content: string}} fields - Its title, as SillyTavern's Title/Memo, its keys
- *   and its text
+ * @param {{comment: string, keys: string[], content: string, position?: number, depth?: number,
+ *   role?: number}} fields - Its title, as SillyTavern's Title/Memo, its keys and text, and optional placement
  * @returns {Promise<string>} The new entry's uid
  * @throws {Error} When SillyTavern has no such book, or finds the entry no uid
  */
-export async function createLorebookEntry(bookName, { comment, keys, content }) {
+export async function createLorebookEntry(bookName, { comment, keys, content, ...placement }) {
     const book = await loadWorldInfo(bookName);
     if (!book?.entries) throw new Error(noSuchBook(bookName));
     const entry = createWorldInfoEntry(bookName, book);
     if (!entry) throw new Error(`SillyTavern found no uid for a new entry in lorebook "${bookName}".`);
     Object.assign(entry, { comment, addMemo: true, key: [...keys], content });
+    assignPlacement(entry, placement);
     await saveBookNow(bookName, book);
     return String(entry.uid);
 }
@@ -178,12 +186,12 @@ export async function createLorebookEntry(bookName, { comment, keys, content }) 
  * SillyTavern's save does not read the server's answer, so a save the server refused goes unseen here too.
  * @param {string} bookName
  * @param {string} uid - The entry's uid
- * @param {{comment: string, content: string, keys?: string[]}} fields - Its title, as SillyTavern's Title/Memo, its
- *   text, and its keys, which stay as they are when not given
+ * @param {{comment: string, content: string, keys?: string[], position?: number, depth?: number,
+ *   role?: number}} fields - Its title, text, optional keys and optional placement; omitted fields stay as they are
  * @returns {Promise<void>}
  * @throws {Error} When SillyTavern has no such book, or the book no such entry
  */
-export async function saveLorebookEntry(bookName, uid, { comment, content, keys }) {
+export async function saveLorebookEntry(bookName, uid, { comment, content, keys, ...placement }) {
     const book = await loadWorldInfo(bookName);
     if (!book?.entries) throw new Error(noSuchBook(bookName));
     const entry = Object.values(book.entries).find(candidate => String(candidate.uid) === String(uid));
@@ -191,6 +199,7 @@ export async function saveLorebookEntry(bookName, uid, { comment, content, keys 
     entry.comment = comment;
     entry.content = content;
     if (keys) entry.key = [...keys];
+    assignPlacement(entry, placement);
     await saveBookNow(bookName, book);
 }
 

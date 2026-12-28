@@ -25,6 +25,9 @@
  * ============================================================================
  */
 
+import {
+    ENTITY_LORE_DELIVERY_DEPTH_DEFAULT, ENTITY_LORE_DELIVERY_DEPTH_MAX, ENTITY_LORE_DELIVERY_DEPTH_MIN, ENTITY_LORE_DELIVERY_POSITION,
+} from '../../shared/constants.js';
 import { counted } from '../../shared/counted.js';
 import { cyrb53 } from '../../shared/point-ids.js';
 
@@ -33,11 +36,44 @@ export const ENTITY_LORE_SETTING = Object.freeze({
     enabled: 'entity_lore_enabled',
     writeAtEvents: 'entity_lore_write_at_events',
     catchUpEveryEvents: 'entity_lore_catch_up_every_events',
+    deliveryPosition: 'entity_lore_delivery_position',
+    deliveryDepth: 'entity_lore_delivery_depth',
 });
 /** Write at: a named character gets an entry once this many events name them (D3). */
 export const WRITE_AT_EVENTS = Object.freeze({ default: 10, min: 3, max: 50 });
 /** Catch up every: an entry catches up on the events since its last write after this many more events (D3, D23). */
 export const CATCH_UP_EVERY_EVENTS = Object.freeze({ default: 30, min: 10, max: 100 });
+
+// SillyTavern's World Info positions used by the Entity-Lore writing setting.
+const BEFORE_CHARACTER_POSITION = 0;
+const AFTER_CHARACTER_POSITION = 1;
+const AT_DEPTH_POSITION = 4;
+const SYSTEM_ROLE = 0;
+
+/**
+ * The World Info fields Entity-Lore writes into an entry when it generates or updates it. An empty object keeps the
+ * entry's own World Info placement; the other choices apply only to this Entity-Lore entry, never to LoreBase's other
+ * picks. The fields are stored in the lorebook entry, so later replies need no Entity-Lore-specific delivery override.
+ * @param {object} settings - VectFox settings
+ * @returns {{position?: number, depth?: number, role?: number}}
+ */
+export function entityLoreDeliveryFields(settings) {
+    const position = settings?.[ENTITY_LORE_SETTING.deliveryPosition] ?? ENTITY_LORE_DELIVERY_POSITION.WORLD_INFO;
+    const parsedDepth = Number.parseInt(settings?.[ENTITY_LORE_SETTING.deliveryDepth], 10);
+    const depth = Number.isFinite(parsedDepth)
+        ? Math.min(ENTITY_LORE_DELIVERY_DEPTH_MAX, Math.max(ENTITY_LORE_DELIVERY_DEPTH_MIN, parsedDepth))
+        : ENTITY_LORE_DELIVERY_DEPTH_DEFAULT;
+    switch (position) {
+        case ENTITY_LORE_DELIVERY_POSITION.BEFORE_CHARACTER:
+            return { position: BEFORE_CHARACTER_POSITION };
+        case ENTITY_LORE_DELIVERY_POSITION.AFTER_CHARACTER:
+            return { position: AFTER_CHARACTER_POSITION };
+        case ENTITY_LORE_DELIVERY_POSITION.AT_DEPTH:
+            return { position: AT_DEPTH_POSITION, depth, role: SYSTEM_ROLE };
+        default:
+            return {};
+    }
+}
 
 /** How a written entry is updated (§5, D23): a catch-up reads the events since its last write, a rewrite every event. */
 export const ENTRY_UPDATE = Object.freeze({ catchUp: 'catch_up', rewrite: 'rewrite' });

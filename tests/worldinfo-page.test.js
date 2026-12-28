@@ -2,9 +2,9 @@
  * @vitest-environment jsdom
  *
  * The settings panel's WorldInfo page on GUI-DNA (src/features/settings-panel/worldinfo-page-markup.js): three tabs on
- * the Sub-tabs gene, opening on Main, which holds LoreBase's books, delivery and model cards, LoreBase's switch first,
- * then Entity-Lore, whose card holds its switch, its two counts, Run now and the character list, and LoreBase tester; nothing
- * of the old vector search; every
+ * the Sub-tabs gene, opening on Main, which holds LoreBase's books and model cards, LoreBase's switch first, then
+ * Entity-Lore, whose card holds its switch, its two counts, its own writing position, Run now and the character list,
+ * and LoreBase tester; nothing of the old vector search; every
  * control keeps the id its wiring uses; the page is drawn from GUI-DNA alone with none of the old debug tools; the
  * LoreBase book list says what each book of the open chat has selected and where it is locked, then Add a lorebook
  * with the books it does not load; and the tester's report says what LoreBase did on a reply (§5.10).
@@ -19,7 +19,7 @@ const {
 } = await import('../src/features/settings-panel/worldinfo-page-markup.js');
 const { KEY_CALLS_AT_ONCE_MAX } = await import('../src/features/lorebase/lorebase-keys-core.js');
 const {
-    LOREBASE_DELIVERY_DEPTH_MAX, LOREBASE_DELIVERY_DEPTH_MIN, LOREBASE_DELIVERY_POSITION,
+    ENTITY_LORE_DELIVERY_DEPTH_MAX, ENTITY_LORE_DELIVERY_DEPTH_MIN, ENTITY_LORE_DELIVERY_POSITION,
 } = await import('../src/shared/constants.js');
 const { FAST_AND_CHEAP, loreBaseAccuracyOf } = await import('../src/features/lorebase/lorebase-reply-core.js');
 const { LORE_BUDGET_MAX, LORE_BUDGET_MIN, PICK_TIMEOUT_SECONDS_MAX, PICK_TIMEOUT_SECONDS_MIN } = await import('../src/features/lorebase/lorebase-reply-core.js');
@@ -31,7 +31,7 @@ const WIRED_IDS = [
     'VectFox_lorebase_enabled', 'VectFox_lorebase_off_notice', 'VectFox_lorebase_books_card', 'VectFox_lorebase_books',
     'VectFox_lorebase_key_calls_at_once', 'VectFox_lorebase_generate_keys', 'VectFox_lorebase_generate_vectors', 'VectFox_lorebase_generate_all',
     'VectFox_lorebase_delete_all', 'VectFox_lorebase_books_status',
-    'VectFox_lorebase_delivery_card', 'VectFox_lorebase_delivery_position', 'VectFox_lorebase_delivery_depth_row', 'VectFox_lorebase_delivery_depth',
+    'VectFox_entity_lore_delivery_position', 'VectFox_entity_lore_delivery_depth_row', 'VectFox_entity_lore_delivery_depth',
     'VectFox_lorebase_model_card', 'VectFox_lorebase_model', 'VectFox_lorebase_accuracy',
     'VectFox_lorebase_jev_connection_profile_rows', 'VectFox_lorebase_jev_connection_profile', 'VectFox_lorebase_jev_connection_profile_readout',
     'VectFox_lorebase_jev_group', 'VectFox_lorebase_jev_test_connection', 'VectFox_lorebase_lore_budget_tokens', 'VectFox_lorebase_role_picks',
@@ -109,8 +109,8 @@ describe('WorldInfo page markup', () => {
         expect(new Set(ids).size).toBe(ids.length);
     });
 
-    it("holds its five cards in their tabs' order, LoreBase's books always shown, with the list empty and the door to the selection screen", () => {
-        expect([...document.querySelectorAll('.vfx-card-title')].map(title => title.textContent)).toEqual(['LoreBase books', 'LoreBase delivery', 'LoreBase model', 'Entity-Lore', 'LoreBase tester']);
+    it("holds its four cards in their tabs' order, LoreBase's books always shown, with the list empty and the door to the selection screen", () => {
+        expect([...document.querySelectorAll('.vfx-card-title')].map(title => title.textContent)).toEqual(['LoreBase books', 'LoreBase model', 'Entity-Lore', 'LoreBase tester']);
         const books = document.getElementById('VectFox_lorebase_books_card');
         expect(books.style.display).toBe('');
         expect(document.getElementById('VectFox_lorebase_books').innerHTML).toBe('');
@@ -128,18 +128,19 @@ describe('WorldInfo page markup', () => {
         expect(document.getElementById('VectFox_lorebase_off_notice').compareDocumentPosition(document.getElementById('VectFox_lorebase_books')) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     });
 
-    it('offers the delivery position override and hides Depth until the in-chat choice is wired', () => {
-        const position = document.getElementById('VectFox_lorebase_delivery_position');
+    it('offers the Entity-Lore writing position and hides Depth until the in-chat choice is wired', () => {
+        const position = document.getElementById(ENTITY_LORE_ELEMENT_ID.deliveryPosition);
         expect([...position.options].map(option => [option.value, option.textContent])).toEqual([
-            [LOREBASE_DELIVERY_POSITION.WORLD_INFO, 'Like World Info'],
-            [LOREBASE_DELIVERY_POSITION.BEFORE_CHARACTER, 'Before character'],
-            [LOREBASE_DELIVERY_POSITION.AFTER_CHARACTER, 'After character'],
-            [LOREBASE_DELIVERY_POSITION.AT_DEPTH, 'In chat, at a depth'],
+            [ENTITY_LORE_DELIVERY_POSITION.WORLD_INFO, 'Like World Info'],
+            [ENTITY_LORE_DELIVERY_POSITION.BEFORE_CHARACTER, 'Before character'],
+            [ENTITY_LORE_DELIVERY_POSITION.AFTER_CHARACTER, 'After character'],
+            [ENTITY_LORE_DELIVERY_POSITION.AT_DEPTH, 'In chat, at a depth'],
         ]);
-        expect(document.getElementById('VectFox_lorebase_delivery_depth_row').style.display).toBe('none');
-        const depth = document.getElementById('VectFox_lorebase_delivery_depth');
-        expect([depth.type, depth.min, depth.max, depth.step]).toEqual(['number', String(LOREBASE_DELIVERY_DEPTH_MIN), String(LOREBASE_DELIVERY_DEPTH_MAX), '1']);
-        expect(document.querySelector('label[for="VectFox_lorebase_delivery_depth"]').textContent).toBe('Depth');
+        expect(document.getElementById(ENTITY_LORE_ELEMENT_ID.deliveryDepthRow).style.display).toBe('none');
+        const depth = document.getElementById(ENTITY_LORE_ELEMENT_ID.deliveryDepth);
+        expect([depth.type, depth.min, depth.max, depth.step]).toEqual(['number', String(ENTITY_LORE_DELIVERY_DEPTH_MIN), String(ENTITY_LORE_DELIVERY_DEPTH_MAX), '1']);
+        expect(document.querySelector(`label[for="${ENTITY_LORE_ELEMENT_ID.deliveryDepth}"]`).textContent).toBe('Depth');
+        expect(position.closest('.vfx-field').textContent).toContain('Only Entity-Lore entries get this position');
     });
 
     it('offers Entries at once beside the key buttons: a slider and its number box from 1 to the most the keys allow', () => {
@@ -208,8 +209,8 @@ describe('WorldInfo page tabs (§2.2 of entity-lore.md)', () => {
         expect([...gene.querySelectorAll('[data-vfx-subtab-panel]')].filter(panel => !panel.hidden).map(panel => panel.dataset.vfxSubtabPanel)).toEqual([WORLDINFO_TAB.main]);
     });
 
-    it("hold LoreBase's books, delivery and model cards on Main, Entity-Lore's card on its tab and the tester on its own", () => {
-        expect(cardsOn(WORLDINFO_TAB.main)).toEqual(['VectFox_lorebase_books_card', 'VectFox_lorebase_delivery_card', 'VectFox_lorebase_model_card']);
+    it("hold LoreBase's books and model cards on Main, Entity-Lore's card on its tab and the tester on its own", () => {
+        expect(cardsOn(WORLDINFO_TAB.main)).toEqual(['VectFox_lorebase_books_card', 'VectFox_lorebase_model_card']);
         expect(cardsOn(WORLDINFO_TAB.entityLore)).toEqual(['VectFox_entity_lore_card']);
         expect(cardsOn(WORLDINFO_TAB.tester)).toEqual(['VectFox_lorebase_tester_card']);
     });
@@ -230,6 +231,8 @@ describe('WorldInfo page tabs (§2.2 of entity-lore.md)', () => {
         expect([...card.querySelectorAll('.vfx-hint')].map(each => each.textContent).filter(Boolean)).toEqual([
             'A named character gets an entry once this many events name them.',
             'After this many more events, their entry catches up on the events since its last write.',
+            'Only Entity-Lore entries get this position; other LoreBase entries keep theirs.',
+            'How many messages from the end of the chat the entry goes before.',
             'Writes every entry due now. Asks first, naming how many.',
         ]);
         expect(document.getElementById(ENTITY_LORE_ELEMENT_ID.runNow).textContent).toBe('Run now');

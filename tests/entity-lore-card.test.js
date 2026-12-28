@@ -129,6 +129,26 @@ beforeEach(() => {
     bindEntityLoreCard(host.settings);
 });
 
+describe('the Entity-Lore writing position', () => {
+    it('saves the position and shows Depth only for the in-chat choice', () => {
+        const position = elementOf(ENTITY_LORE_ELEMENT_ID.deliveryPosition);
+        const depthRow = elementOf(ENTITY_LORE_ELEMENT_ID.deliveryDepthRow);
+        expect(position.value).toBe('world_info');
+        expect(depthRow.style.display).toBe('none');
+
+        position.value = 'at_depth';
+        position.dispatchEvent(new Event('change'));
+        expect(host.settings.entity_lore_delivery_position).toBe('at_depth');
+        expect(depthRow.style.display).toBe('');
+        expect(saveSettingsDebounced).toHaveBeenCalled();
+
+        position.value = 'before_character';
+        position.dispatchEvent(new Event('change'));
+        expect(host.settings.entity_lore_delivery_position).toBe('before_character');
+        expect(depthRow.style.display).toBe('none');
+    });
+});
+
 describe('the switch and the notice', () => {
     it('shows the switch as saved, disabled while StoryArc or LoreBase keeps it off, free while on, with the notice', () => {
         expect(toggle().checked).toBe(false);

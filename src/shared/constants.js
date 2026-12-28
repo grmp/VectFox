@@ -104,16 +104,16 @@ export const STORY_ARC_MAX_TOKENS_MAX = 32000;
 export const ENTRY_MAX_TOKENS_MIN = 2000;
 export const ENTRY_MAX_TOKENS_MAX = 32000;
 
-/** The delivery positions on the WorldInfo page. World Info keeps each entry's own position. */
-export const LOREBASE_DELIVERY_POSITION = Object.freeze({
+/** The positions Entity-Lore can write into its own World Info entries. World Info keeps each entry's own position. */
+export const ENTITY_LORE_DELIVERY_POSITION = Object.freeze({
     WORLD_INFO: 'world_info',
     BEFORE_CHARACTER: 'before_character',
     AFTER_CHARACTER: 'after_character',
     AT_DEPTH: 'at_depth',
 });
-export const LOREBASE_DELIVERY_DEPTH_DEFAULT = 2;
-export const LOREBASE_DELIVERY_DEPTH_MIN = 0;
-export const LOREBASE_DELIVERY_DEPTH_MAX = 50;
+export const ENTITY_LORE_DELIVERY_DEPTH_DEFAULT = 2;
+export const ENTITY_LORE_DELIVERY_DEPTH_MIN = 0;
+export const ENTITY_LORE_DELIVERY_DEPTH_MAX = 50;
 
 // =============================================================================
 // CHAT PROVIDERS

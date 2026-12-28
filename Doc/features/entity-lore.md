@@ -14,7 +14,7 @@ The entries go in a book of their own, `VectFox NPCs - <your chat's name>`, and 
 
 Each time Entity-Lore writes an entry, new, caught up or rewritten, it turns the entry on for this chat, and LoreBase writes its keys and vectors, the same as for any book you give it. That's true even for an entry you turned off in **Choose entries**: the next write turns it back on. To keep a character's entry as it is, **Lock** them. And if you removed the book from LoreBase, the next write brings it back with every entry Entity-Lore wrote turned on.
 
-The entry goes in only when LoreBase picks it for a reply, not every time someone says "Mira". How LoreBase picks is in [LoreBase](lorebase.md). The **LoreBase delivery** card on the WorldInfo page's **Main** tab also chooses where these entries' `<VectLorebook>` blocks go; the default keeps each entry's World Info position.
+The entry goes in only when LoreBase picks it for a reply, not every time someone says "Mira". How LoreBase picks is in [LoreBase](lorebase.md). On the WorldInfo page's **Entity-Lore** tab, **Position when writing** chooses where Entity-Lore puts its own entries: **Like World Info**, **Before character**, **After character**, or **In chat, at a depth** with **Depth**. The choice is stored in each World Info entry when Entity-Lore writes, catches up or rewrites it; existing entries change on their next write. Other LoreBase entries keep their own positions.
 
 ## What goes in an entry
 

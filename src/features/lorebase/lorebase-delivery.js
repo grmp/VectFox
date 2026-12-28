@@ -3,8 +3,7 @@
  * executed/lorebook-semantic-overhaul-passage-index.md). The generation interceptor holds a reply's picks for the scan that
  * follows it; at WORLDINFO_ENTRIES_LOADED, before SillyTavern scans, every entry LoreBase decides loses its keys in
  * the scan's copy, and the held picks are force-activated inside LoreBase's <VectLorebook> block (lorebase-delivery-core.js),
- * so a selected entry goes in only when LoreBase picks it, Jev or Luna (D14, D16). The WorldInfo page's LoreBase delivery
- * setting can override the blocks' World Info position and depth; the default keeps each entry's own placement.
+ * so a selected entry goes in only when LoreBase picks it, Jev or Luna (D14, D16).
  * A scan with nothing held, such as a quiet generation's or a dry run's, sends no selected entry. While LoreBase does
  * not act (lorebase-switch.js), every scan is left to SillyTavern.
  *
@@ -30,12 +29,9 @@
 import { getCurrentChatId } from '../../sillytavern/chat.js';
 import { eventSource, event_types } from '../../sillytavern/events.js';
 import { log } from '../../sillytavern/log.js';
-import { extension_settings } from '../../sillytavern/settings.js';
 import { loadWorldInfo, world_names } from '../../sillytavern/world-info.js';
 import { addedChatBookNames, selectionInUseHere } from './lorebase-chat-books.js';
-import {
-    LOREBOOK_TAG, addedBooksToLoad, armScan, chatLoreEntriesOf, loreBaseDeliveryPlacement, scanDeliveries, scanKey,
-} from './lorebase-delivery-core.js';
+import { LOREBOOK_TAG, addedBooksToLoad, armScan, chatLoreEntriesOf, scanDeliveries, scanKey } from './lorebase-delivery-core.js';
 import { selectedUidsOf } from './lorebase-selections-core.js';
 import { isLoreBaseActive } from './lorebase-switch.js';
 
@@ -151,9 +147,7 @@ async function armLoadedScan(loaded) {
     const deliveries = held && held.chatId === (getCurrentChatId() ?? null) ? held.deliveries : null;
     let armed;
     try {
-        armed = armScan(loaded, {
-            takingPartUidsOf: takingPartLookup(), deliveries, placementOverride: loreBaseDeliveryPlacement(extension_settings.vectfox),
-        });
+        armed = armScan(loaded, { takingPartUidsOf: takingPartLookup(), deliveries });
     } catch (error) {
         log.error('LoreBase: arming the World Info scan failed, so this scan may send entries selected for LoreBase by their keys:', error);
         return;

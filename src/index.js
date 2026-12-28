@@ -51,8 +51,8 @@ import {
     AGENTIC_QUERY_TIMEOUT_DEFAULT_MS,
     AGENTIC_MAX_TOKENS_DEFAULT,
     STORY_ARC_MAX_TOKENS_DEFAULT,
-    LOREBASE_DELIVERY_DEPTH_DEFAULT,
-    LOREBASE_DELIVERY_POSITION,
+    ENTITY_LORE_DELIVERY_DEPTH_DEFAULT,
+    ENTITY_LORE_DELIVERY_POSITION,
 } from './shared/constants.js';
 import { setMessageSource } from './shared/chat-messages.js';
 import { isVectFoxEnabled } from './shared/feature-gate.js';
@@ -275,13 +275,13 @@ const defaultSettings = {
     lorebase_entry_max_tokens: ENTRY_MAX_TOKENS_DEFAULT, // Entry max tokens on the WorldInfo page: the most tokens one Entity-Lore entry write may generate, thinking included, 2,000 to 32,000
     lorebase_enabled: false,                // LoreBase's switch on the WorldInfo page: off until the user turns it on
     lorebase_key_calls_at_once: KEY_CALLS_AT_ONCE_DEFAULT, // Entries at once on the WorldInfo page: entries keyed at once, 1 to 8
-    lorebase_delivery_position: LOREBASE_DELIVERY_POSITION.WORLD_INFO, // Where LoreBase's blocks go: each entry's World Info position by default
-    lorebase_delivery_depth: LOREBASE_DELIVERY_DEPTH_DEFAULT, // Depth when LoreBase's blocks go in chat, 0 to 50
 
     // Entity-Lore (entity-lore plan §8): its switch on the WorldInfo page's Entity-Lore tab, off until the user turns it on, and its two counts
     [ENTITY_LORE_SETTING.enabled]: false,
     [ENTITY_LORE_SETTING.writeAtEvents]: WRITE_AT_EVENTS.default,           // Write at: a named character's entry is written at this many events, 3 to 50
     [ENTITY_LORE_SETTING.catchUpEveryEvents]: CATCH_UP_EVERY_EVENTS.default, // Catch up every: caught up after this many more events, 10 to 100
+    [ENTITY_LORE_SETTING.deliveryPosition]: ENTITY_LORE_DELIVERY_POSITION.WORLD_INFO, // Position written into Entity-Lore's own entries; default keeps World Info
+    [ENTITY_LORE_SETTING.deliveryDepth]: ENTITY_LORE_DELIVERY_DEPTH_DEFAULT, // Depth written into Entity-Lore's own entries for the in-chat position, 0 to 50
 
     // How text splits into words for BM25
     cjk_tokenizer_mode: CJK_TOKENIZER_MODES.intl, // intl | jieba | jieba_tw | tiny_segmenter | korean | others

@@ -4,17 +4,15 @@
  * ============================================================================
  * The settings panel's WorldInfo page on GUI-DNA, on three sub-tabs. Main holds
  * LoreBase's switch, its books for the open chat, each with its state, with the
- * door to its selection screen and Add a lorebook, the delivery position for its
- * picked blocks, and LoreBase's model with its setup notice, its Accuracy and the
- * embedding model that writes its vectors.
- * Entity-Lore holds its card: its switch, its two counts, its book, Run now and
- * the open chat's characters. LoreBase tester holds the tester.
- * Every control keeps the id settings-panel.js, lorebase-books-card.js,
- * lorebase-model-card.js, lorebase-tester-card.js, entity-lore-card.js or
- * connection-rows.js wires it by; the delivery card's controls are wired by
- * settings-panel.js too. The LoreBase book list and the tester's
- * reports are built here as well; the Entity-Lore card's notice, book line and
- * rows are Entity-Lore's own (entity-lore-ui.js). Pure: builds strings.
+ * door to its selection screen and Add a lorebook, and LoreBase's model with its
+ * setup notice, its Accuracy and the embedding model that writes its vectors.
+ * Entity-Lore holds its card: its switch, its two counts, the position written
+ * into its own entries, its book, Run now and the open chat's characters.
+ * LoreBase tester holds the tester. Every control keeps the id settings-panel.js,
+ * lorebase-books-card.js, lorebase-model-card.js, lorebase-tester-card.js,
+ * entity-lore-card.js or connection-rows.js wires it by. The LoreBase book list
+ * and the tester's reports are built here as well; the Entity-Lore card's notice,
+ * book line and rows are Entity-Lore's own (entity-lore-ui.js). Pure: builds strings.
  * ============================================================================
  */
 
@@ -25,8 +23,8 @@ import {
 } from '../../shared/gui-dna/gui-dna-core.js';
 import { buttonWithId, cardHeader, sliderNumber, switchRow } from '../../shared/gui-dna/panel-page-genes.js';
 import {
+    ENTITY_LORE_DELIVERY_DEPTH_MAX, ENTITY_LORE_DELIVERY_DEPTH_MIN, ENTITY_LORE_DELIVERY_POSITION,
     ENTRY_MAX_TOKENS_MAX, ENTRY_MAX_TOKENS_MIN,
-    LOREBASE_DELIVERY_DEPTH_MAX, LOREBASE_DELIVERY_DEPTH_MIN, LOREBASE_DELIVERY_POSITION,
 } from '../../shared/constants.js';
 import { inUseSwitcherMarkup } from './in-use-switcher-markup.js';
 
@@ -65,33 +63,6 @@ function loreBaseBooksCard() {
             ])}
             ${hint({ text: 'Each Generate writes what is missing. Delete all removes both and turns LoreBase off.' })}
             <p id="VectFox_lorebase_books_status" class="vfx-hint" aria-live="polite" hidden></p>
-        </div>
-    </section>`;
-}
-
-// Where LoreBase's picked blocks go. The default keeps every entry's own World Info position; the override puts all
-// picks in one block at the chosen position, with Depth shown only for the in-chat choice.
-function loreBaseDeliveryCard() {
-    const positions = [
-        selectOption({ value: LOREBASE_DELIVERY_POSITION.WORLD_INFO, text: 'Like World Info' }),
-        selectOption({ value: LOREBASE_DELIVERY_POSITION.BEFORE_CHARACTER, text: 'Before character' }),
-        selectOption({ value: LOREBASE_DELIVERY_POSITION.AFTER_CHARACTER, text: 'After character' }),
-        selectOption({ value: LOREBASE_DELIVERY_POSITION.AT_DEPTH, text: 'In chat, at a depth' }),
-    ];
-    return `<section id="VectFox_lorebase_delivery_card" class="vfx-card">
-        ${cardHeader({ icon: 'fa-arrow-right-to-bracket', title: 'LoreBase delivery', description: 'Where the picked <VectLorebook> blocks go in the prompt.' })}
-        <div class="vfx-card-body vfx-grid">
-            ${field([
-                fieldLabel({ text: 'Position', forId: 'VectFox_lorebase_delivery_position', hasHelp: true }),
-                select({ id: 'VectFox_lorebase_delivery_position', options: positions }),
-                hint({ text: 'Like World Info keeps each entry\'s position. Other choices share one block.' }),
-                detail({ text: 'This changes only LoreBase\'s <VectLorebook> blocks, including Entity-Lore entries. It does not change the lorebook entries or EventBase\'s Injection setting on the Core page.' }),
-            ], { isSpan: true })}
-            <div id="VectFox_lorebase_delivery_depth_row" class="vfx-field"${HIDDEN}>
-                ${fieldLabel({ text: 'Depth', forId: 'VectFox_lorebase_delivery_depth' })}
-                ${sliderNumber({ id: 'VectFox_lorebase_delivery_depth', min: LOREBASE_DELIVERY_DEPTH_MIN, max: LOREBASE_DELIVERY_DEPTH_MAX, step: 1, title: 'Messages' })}
-                ${hint({ text: 'How many messages from the end of the chat the block goes before.' })}
-            </div>
         </div>
     </section>`;
 }
@@ -221,6 +192,9 @@ export const ENTITY_LORE_ELEMENT_ID = Object.freeze({
     notice: 'VectFox_entity_lore_notice',
     writeAt: 'VectFox_entity_lore_write_at_events',
     catchUpEvery: 'VectFox_entity_lore_catch_up_every_events',
+    deliveryPosition: 'VectFox_entity_lore_delivery_position',
+    deliveryDepthRow: 'VectFox_entity_lore_delivery_depth_row',
+    deliveryDepth: 'VectFox_entity_lore_delivery_depth',
     book: 'VectFox_entity_lore_book',
     runNow: 'VectFox_entity_lore_run_now',
     status: 'VectFox_entity_lore_status',
@@ -235,6 +209,12 @@ export const ENTITY_LORE_ELEMENT_ID = Object.freeze({
 // last run's line; then the open chat's characters, searched by name, a page at a time, which entity-lore-ui.js draws.
 function entityLoreCard() {
     const id = ENTITY_LORE_ELEMENT_ID;
+    const positions = [
+        selectOption({ value: ENTITY_LORE_DELIVERY_POSITION.WORLD_INFO, text: 'Like World Info' }),
+        selectOption({ value: ENTITY_LORE_DELIVERY_POSITION.BEFORE_CHARACTER, text: 'Before character' }),
+        selectOption({ value: ENTITY_LORE_DELIVERY_POSITION.AFTER_CHARACTER, text: 'After character' }),
+        selectOption({ value: ENTITY_LORE_DELIVERY_POSITION.AT_DEPTH, text: 'In chat, at a depth' }),
+    ];
     return `<section id="${id.card}" class="vfx-card">
         ${cardHeader({ icon: 'fa-users-viewfinder', title: 'Entity-Lore', description: 'Writes a lorebook entry for each named character StoryArc counts often.' })}
         <div class="vfx-card-body vfx-stack">
@@ -250,6 +230,17 @@ function entityLoreCard() {
                 sliderNumber({ id: id.catchUpEvery, min: 10, max: 100, step: 1, title: 'Events' }),
                 hint({ text: 'After this many more events, their entry catches up on the events since its last write.' }),
             ])}
+            ${field([
+                fieldLabel({ text: 'Position when writing', forId: id.deliveryPosition, hasHelp: true }),
+                select({ id: id.deliveryPosition, options: positions }),
+                hint({ text: 'Only Entity-Lore entries get this position; other LoreBase entries keep theirs.' }),
+                detail({ text: 'The chosen position and Depth are stored in each Entity-Lore World Info entry when Entity-Lore writes, catches up or rewrites it. Existing entries change on their next write. Like World Info leaves the entry\'s own position unchanged.' }),
+            ])}
+            <div id="${id.deliveryDepthRow}" class="vfx-field"${HIDDEN}>
+                ${fieldLabel({ text: 'Depth', forId: id.deliveryDepth })}
+                ${sliderNumber({ id: id.deliveryDepth, min: ENTITY_LORE_DELIVERY_DEPTH_MIN, max: ENTITY_LORE_DELIVERY_DEPTH_MAX, step: 1, title: 'Messages' })}
+                ${hint({ text: 'How many messages from the end of the chat the entry goes before.' })}
+            </div>
             <p id="${id.book}" class="vfx-hint" hidden></p>
             ${field([
                 controlRow([buttonWithId({ id: id.runNow, text: 'Run now', icon: 'fa-play' })]),
@@ -278,7 +269,7 @@ export function worldInfoPageMarkup() {
     return subTabs({
         id: WORLDINFO_TABS_ID,
         tabs: [
-            { tab: WORLDINFO_TAB.main, icon: 'fa-sliders', text: 'Main', body: loreBaseBooksCard() + loreBaseDeliveryCard() + loreBaseModelCard() },
+            { tab: WORLDINFO_TAB.main, icon: 'fa-sliders', text: 'Main', body: loreBaseBooksCard() + loreBaseModelCard() },
             { tab: WORLDINFO_TAB.entityLore, icon: 'fa-users-viewfinder', text: 'Entity-Lore', body: entityLoreCard() },
             { tab: WORLDINFO_TAB.tester, icon: 'fa-flask', text: 'LoreBase tester', body: loreBaseTesterCard() },
         ],
