@@ -2,8 +2,8 @@
  * @vitest-environment jsdom
  *
  * The settings panel's WorldInfo page on GUI-DNA (src/features/settings-panel/worldinfo-page-markup.js): three tabs on
- * the Sub-tabs gene, opening on Main, which holds LoreBase's books and model cards, LoreBase's switch first, then
- * Entity-Lore, whose card holds its switch, its two counts, Run now and the character list, and LoreBase tester; nothing
+ * the Sub-tabs gene, opening on Main, which holds LoreBase's books, delivery and model cards, LoreBase's switch first,
+ * then Entity-Lore, whose card holds its switch, its two counts, Run now and the character list, and LoreBase tester; nothing
  * of the old vector search; every
  * control keeps the id its wiring uses; the page is drawn from GUI-DNA alone with none of the old debug tools; the
  * LoreBase book list says what each book of the open chat has selected and where it is locked, then Add a lorebook
@@ -18,6 +18,9 @@ const {
     loreBaseVectorsLineText, worldInfoPageMarkup,
 } = await import('../src/features/settings-panel/worldinfo-page-markup.js');
 const { KEY_CALLS_AT_ONCE_MAX } = await import('../src/features/lorebase/lorebase-keys-core.js');
+const {
+    LOREBASE_DELIVERY_DEPTH_MAX, LOREBASE_DELIVERY_DEPTH_MIN, LOREBASE_DELIVERY_POSITION,
+} = await import('../src/shared/constants.js');
 const { FAST_AND_CHEAP, loreBaseAccuracyOf } = await import('../src/features/lorebase/lorebase-reply-core.js');
 const { LORE_BUDGET_MAX, LORE_BUDGET_MIN, PICK_TIMEOUT_SECONDS_MAX, PICK_TIMEOUT_SECONDS_MIN } = await import('../src/features/lorebase/lorebase-reply-core.js');
 const { PICK_LIMIT_MAX, PICK_LIMIT_MIN } = await import('../src/features/lorebase/lorebase-pick-core.js');
@@ -28,6 +31,7 @@ const WIRED_IDS = [
     'VectFox_lorebase_enabled', 'VectFox_lorebase_off_notice', 'VectFox_lorebase_books_card', 'VectFox_lorebase_books',
     'VectFox_lorebase_key_calls_at_once', 'VectFox_lorebase_generate_keys', 'VectFox_lorebase_generate_vectors', 'VectFox_lorebase_generate_all',
     'VectFox_lorebase_delete_all', 'VectFox_lorebase_books_status',
+    'VectFox_lorebase_delivery_card', 'VectFox_lorebase_delivery_position', 'VectFox_lorebase_delivery_depth_row', 'VectFox_lorebase_delivery_depth',
     'VectFox_lorebase_model_card', 'VectFox_lorebase_model', 'VectFox_lorebase_accuracy',
     'VectFox_lorebase_jev_connection_profile_rows', 'VectFox_lorebase_jev_connection_profile', 'VectFox_lorebase_jev_connection_profile_readout',
     'VectFox_lorebase_jev_group', 'VectFox_lorebase_jev_test_connection', 'VectFox_lorebase_lore_budget_tokens', 'VectFox_lorebase_role_picks',
@@ -105,8 +109,8 @@ describe('WorldInfo page markup', () => {
         expect(new Set(ids).size).toBe(ids.length);
     });
 
-    it("holds its four cards in their tabs' order, LoreBase's books always shown, with the list empty and the door to the selection screen", () => {
-        expect([...document.querySelectorAll('.vfx-card-title')].map(title => title.textContent)).toEqual(['LoreBase books', 'LoreBase model', 'Entity-Lore', 'LoreBase tester']);
+    it("holds its five cards in their tabs' order, LoreBase's books always shown, with the list empty and the door to the selection screen", () => {
+        expect([...document.querySelectorAll('.vfx-card-title')].map(title => title.textContent)).toEqual(['LoreBase books', 'LoreBase delivery', 'LoreBase model', 'Entity-Lore', 'LoreBase tester']);
         const books = document.getElementById('VectFox_lorebase_books_card');
         expect(books.style.display).toBe('');
         expect(document.getElementById('VectFox_lorebase_books').innerHTML).toBe('');
@@ -122,6 +126,20 @@ describe('WorldInfo page markup', () => {
         expect([toggle.type, toggle.checked]).toEqual(['checkbox', false]);
         expect(body.textContent).toContain('Use LoreBase');
         expect(document.getElementById('VectFox_lorebase_off_notice').compareDocumentPosition(document.getElementById('VectFox_lorebase_books')) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    });
+
+    it('offers the delivery position override and hides Depth until the in-chat choice is wired', () => {
+        const position = document.getElementById('VectFox_lorebase_delivery_position');
+        expect([...position.options].map(option => [option.value, option.textContent])).toEqual([
+            [LOREBASE_DELIVERY_POSITION.WORLD_INFO, 'Like World Info'],
+            [LOREBASE_DELIVERY_POSITION.BEFORE_CHARACTER, 'Before character'],
+            [LOREBASE_DELIVERY_POSITION.AFTER_CHARACTER, 'After character'],
+            [LOREBASE_DELIVERY_POSITION.AT_DEPTH, 'In chat, at a depth'],
+        ]);
+        expect(document.getElementById('VectFox_lorebase_delivery_depth_row').style.display).toBe('none');
+        const depth = document.getElementById('VectFox_lorebase_delivery_depth');
+        expect([depth.type, depth.min, depth.max, depth.step]).toEqual(['number', String(LOREBASE_DELIVERY_DEPTH_MIN), String(LOREBASE_DELIVERY_DEPTH_MAX), '1']);
+        expect(document.querySelector('label[for="VectFox_lorebase_delivery_depth"]').textContent).toBe('Depth');
     });
 
     it('offers Entries at once beside the key buttons: a slider and its number box from 1 to the most the keys allow', () => {
@@ -190,8 +208,8 @@ describe('WorldInfo page tabs (§2.2 of entity-lore.md)', () => {
         expect([...gene.querySelectorAll('[data-vfx-subtab-panel]')].filter(panel => !panel.hidden).map(panel => panel.dataset.vfxSubtabPanel)).toEqual([WORLDINFO_TAB.main]);
     });
 
-    it("hold LoreBase's books and model cards on Main, Entity-Lore's card on its tab and the tester on its own", () => {
-        expect(cardsOn(WORLDINFO_TAB.main)).toEqual(['VectFox_lorebase_books_card', 'VectFox_lorebase_model_card']);
+    it("hold LoreBase's books, delivery and model cards on Main, Entity-Lore's card on its tab and the tester on its own", () => {
+        expect(cardsOn(WORLDINFO_TAB.main)).toEqual(['VectFox_lorebase_books_card', 'VectFox_lorebase_delivery_card', 'VectFox_lorebase_model_card']);
         expect(cardsOn(WORLDINFO_TAB.entityLore)).toEqual(['VectFox_entity_lore_card']);
         expect(cardsOn(WORLDINFO_TAB.tester)).toEqual(['VectFox_lorebase_tester_card']);
     });

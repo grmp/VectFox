@@ -59,6 +59,7 @@ import {
     LANGUAGE_MODES,
 } from '../keyword-search/index.js';
 import {
+    LOREBASE_DELIVERY_DEPTH_DEFAULT, LOREBASE_DELIVERY_POSITION,
     RETRIEVAL_TIMEOUT_DEFAULT_MS,
     RETRIEVAL_TIMEOUT_MIN_MS,
     RETRIEVAL_TIMEOUT_MAX_MS,
@@ -1441,6 +1442,22 @@ function bindSettingsEvents(settings, callbacks) {
     eventSource.on(event_types.CHAT_CHANGED, refreshEntityLoreCard);
     // LoreBase's Entries at once: how many entries' keys are written at once, read by each call as it starts.
     bindNumberSetting(settings, { id: 'VectFox_lorebase_key_calls_at_once', key: 'lorebase_key_calls_at_once', initial: keyCallsAtOnceOf(settings.lorebase_key_calls_at_once), isInteger: true });
+
+    // LoreBase delivery: the default keeps each entry's World Info position; the override puts every block at one position.
+    $('#VectFox_lorebase_delivery_position')
+        .val(settings.lorebase_delivery_position ?? LOREBASE_DELIVERY_POSITION.WORLD_INFO)
+        .on('change', function() {
+            const value = String($(this).val());
+            settings.lorebase_delivery_position = value;
+            Object.assign(extension_settings.vectfox, settings);
+            saveSettingsDebounced();
+            $('#VectFox_lorebase_delivery_depth_row').toggle(value === LOREBASE_DELIVERY_POSITION.AT_DEPTH);
+        });
+    $('#VectFox_lorebase_delivery_depth_row').toggle(settings.lorebase_delivery_position === LOREBASE_DELIVERY_POSITION.AT_DEPTH);
+    bindNumberSetting(settings, {
+        id: 'VectFox_lorebase_delivery_depth', key: 'lorebase_delivery_depth',
+        initial: settings.lorebase_delivery_depth ?? LOREBASE_DELIVERY_DEPTH_DEFAULT, isInteger: true,
+    });
 
     // LoreBase model (WorldInfo page). Its Provider and Profile dropdowns are wired with every consumer's (connection-rows.js).
     $('#VectFox_lorebase_model')

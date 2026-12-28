@@ -14,9 +14,9 @@ It's like asking a librarian instead of a search box. The search box gives you e
 
 On the first scene I tested, the keys fired 64 of the entries I gave LoreBase, 23,361 tokens. LoreBase on High Accuracy sent 6 entries, 5,109 tokens, and 5 of the 6 were ones the scene needed.
 
-In the prompt, everything LoreBase sends sits inside a `<VectLorebook>` block, each entry in a tag named after it, like `<Lighthouse_of_Vell>`. So you can tell it apart from SillyTavern's own entries, and so can the AI. The block goes where those entries would go by their World Info position, and picks set to different positions get a block each.
+In the prompt, everything LoreBase sends sits inside a `<VectLorebook>` block, each entry in a tag named after it, like `<Lighthouse_of_Vell>`. So you can tell it apart from SillyTavern's own entries, and so can the AI. By default, the block goes where those entries would go by their World Info position, and picks set to different positions get a block each. The **LoreBase delivery** card on the **Main** tab can instead put every pick in one block **Before character**, **After character**, or **In chat, at a depth** with a chosen **Depth**. This setting also applies to Entity-Lore entries and does not change the lorebook entries themselves.
 
-Everything is on VectFox's **WorldInfo** page. The **Main** tab has the **LoreBase books** card, for your books and their entries, and the **LoreBase model** card, for how it picks. The **LoreBase tester** tab shows what it did on each reply.
+Everything is on VectFox's **WorldInfo** page. The **Main** tab has the **LoreBase books** card, for your books and their entries, the **LoreBase delivery** card, for where picked blocks go, and the **LoreBase model** card, for how it picks. The **LoreBase tester** tab shows what it did on each reply.
 
 ## Quick start
 

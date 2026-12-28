@@ -7,6 +7,7 @@
  * pick, and when a reply says it leaves out selected entries that have no keys (D17). Pure: no SillyTavern, no network.
  */
 import { counted } from '../../shared/counted.js';
+import { ENTRY_MAX_TOKENS_MAX, ENTRY_MAX_TOKENS_MIN } from '../../shared/constants.js';
 import { isQuietToLoud } from '../../shared/last-generation-core.js';
 import { ACTIVATE_DECORATOR, DONT_ACTIVATE_DECORATOR, activationDecoratorOf } from './lorebase-decorators-core.js';
 import { PICK_LIMIT_DEFAULT, PICK_LIMIT_MAX, pickMessages, readPicks, tableOfContents } from './lorebase-pick-core.js';
@@ -28,8 +29,6 @@ const PICK_MAX_TOKENS = 1500 + THINKING_TOKEN_ALLOWANCE;
  * mid-thought returns no entry and the write fails, so a long entry on a slow thinking model needs a higher value.
  */
 export const ENTRY_MAX_TOKENS_DEFAULT = 6000 + THINKING_TOKEN_ALLOWANCE;
-export const ENTRY_MAX_TOKENS_MIN = 2000;
-export const ENTRY_MAX_TOKENS_MAX = 32000;
 
 // The pick runs at low reasoning effort (D6); T43 measured that its answer at effort none loses lore.
 const REASONING_EFFORT = 'low';

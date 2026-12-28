@@ -253,6 +253,14 @@ describe('settings panel write-back', () => {
         expect(panel.settings.depth).toBe(2);
     });
 
+    it("starts LoreBase delivery at World Info positions and keeps a saved override", async () => {
+        expect((await loadPage({})).extension_settings.vectfox).toMatchObject({
+            lorebase_delivery_position: 'world_info', lorebase_delivery_depth: 2,
+        });
+        expect((await loadPage({ lorebase_delivery_position: 'at_depth', lorebase_delivery_depth: 8 })).extension_settings.vectfox)
+            .toMatchObject({ lorebase_delivery_position: 'at_depth', lorebase_delivery_depth: 8 });
+    });
+
     it('lets a migration read a saved key before the defaults go in', async () => {
         const { extension_settings } = await loadPage({ source: 'cohere' });
 

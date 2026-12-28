@@ -129,6 +129,15 @@ describe('a reply and the scan that follows (§5.7)', () => {
         expect(forcedActivations()).toEqual([[lighthouseBlock]]);
     });
 
+    it('uses the configured delivery position and depth for the forced block', async () => {
+        host.settings.vectfox.lorebase_delivery_position = 'at_depth';
+        host.settings.vectfox.lorebase_delivery_depth = 9;
+        holdLoreForNextScan(lighthouseLore);
+        await scan();
+
+        expect(forcedActivations()).toEqual([[{ ...lighthouseBlock, position: 4, depth: 9, role: 0, outletName: '' }]]);
+    });
+
     it("says which picks the entry carrying the scan's block holds, and none for another entry or after the next scan", async () => {
         holdLoreForNextScan(lighthouseLore);
         await scan();

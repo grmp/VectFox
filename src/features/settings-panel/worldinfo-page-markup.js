@@ -4,13 +4,15 @@
  * ============================================================================
  * The settings panel's WorldInfo page on GUI-DNA, on three sub-tabs. Main holds
  * LoreBase's switch, its books for the open chat, each with its state, with the
- * door to its selection screen and Add a lorebook, and LoreBase's model with its
- * setup notice, its Accuracy and the embedding model that writes its vectors.
+ * door to its selection screen and Add a lorebook, the delivery position for its
+ * picked blocks, and LoreBase's model with its setup notice, its Accuracy and the
+ * embedding model that writes its vectors.
  * Entity-Lore holds its card: its switch, its two counts, its book, Run now and
  * the open chat's characters. LoreBase tester holds the tester.
  * Every control keeps the id settings-panel.js, lorebase-books-card.js,
  * lorebase-model-card.js, lorebase-tester-card.js, entity-lore-card.js or
- * connection-rows.js wires it by. The LoreBase book list and the tester's
+ * connection-rows.js wires it by; the delivery card's controls are wired by
+ * settings-panel.js too. The LoreBase book list and the tester's
  * reports are built here as well; the Entity-Lore card's notice, book line and
  * rows are Entity-Lore's own (entity-lore-ui.js). Pure: builds strings.
  * ============================================================================
@@ -22,9 +24,13 @@ import {
     select, selectOption, stack, statusPill, subTabs,
 } from '../../shared/gui-dna/gui-dna-core.js';
 import { buttonWithId, cardHeader, sliderNumber, switchRow } from '../../shared/gui-dna/panel-page-genes.js';
-import { ENTRY_MAX_TOKENS_MAX, ENTRY_MAX_TOKENS_MIN } from '../lorebase/lorebase-reply-core.js';
+import {
+    ENTRY_MAX_TOKENS_MAX, ENTRY_MAX_TOKENS_MIN,
+    LOREBASE_DELIVERY_DEPTH_MAX, LOREBASE_DELIVERY_DEPTH_MIN, LOREBASE_DELIVERY_POSITION,
+} from '../../shared/constants.js';
 import { inUseSwitcherMarkup } from './in-use-switcher-markup.js';
 
+const HIDDEN = ' style="display:none;"';
 const formatCount = count => Number(count).toLocaleString('en-US');
 const formatSeconds = seconds => `${Number(seconds).toFixed(1)} s`;
 // Room for a failure's own text on a book's row.
@@ -59,6 +65,33 @@ function loreBaseBooksCard() {
             ])}
             ${hint({ text: 'Each Generate writes what is missing. Delete all removes both and turns LoreBase off.' })}
             <p id="VectFox_lorebase_books_status" class="vfx-hint" aria-live="polite" hidden></p>
+        </div>
+    </section>`;
+}
+
+// Where LoreBase's picked blocks go. The default keeps every entry's own World Info position; the override puts all
+// picks in one block at the chosen position, with Depth shown only for the in-chat choice.
+function loreBaseDeliveryCard() {
+    const positions = [
+        selectOption({ value: LOREBASE_DELIVERY_POSITION.WORLD_INFO, text: 'Like World Info' }),
+        selectOption({ value: LOREBASE_DELIVERY_POSITION.BEFORE_CHARACTER, text: 'Before character' }),
+        selectOption({ value: LOREBASE_DELIVERY_POSITION.AFTER_CHARACTER, text: 'After character' }),
+        selectOption({ value: LOREBASE_DELIVERY_POSITION.AT_DEPTH, text: 'In chat, at a depth' }),
+    ];
+    return `<section id="VectFox_lorebase_delivery_card" class="vfx-card">
+        ${cardHeader({ icon: 'fa-arrow-right-to-bracket', title: 'LoreBase delivery', description: 'Where the picked <VectLorebook> blocks go in the prompt.' })}
+        <div class="vfx-card-body vfx-grid">
+            ${field([
+                fieldLabel({ text: 'Position', forId: 'VectFox_lorebase_delivery_position', hasHelp: true }),
+                select({ id: 'VectFox_lorebase_delivery_position', options: positions }),
+                hint({ text: 'Like World Info keeps each entry\'s position. Other choices share one block.' }),
+                detail({ text: 'This changes only LoreBase\'s <VectLorebook> blocks, including Entity-Lore entries. It does not change the lorebook entries or EventBase\'s Injection setting on the Core page.' }),
+            ], { isSpan: true })}
+            <div id="VectFox_lorebase_delivery_depth_row" class="vfx-field"${HIDDEN}>
+                ${fieldLabel({ text: 'Depth', forId: 'VectFox_lorebase_delivery_depth' })}
+                ${sliderNumber({ id: 'VectFox_lorebase_delivery_depth', min: LOREBASE_DELIVERY_DEPTH_MIN, max: LOREBASE_DELIVERY_DEPTH_MAX, step: 1, title: 'Messages' })}
+                ${hint({ text: 'How many messages from the end of the chat the block goes before.' })}
+            </div>
         </div>
     </section>`;
 }
@@ -245,7 +278,7 @@ export function worldInfoPageMarkup() {
     return subTabs({
         id: WORLDINFO_TABS_ID,
         tabs: [
-            { tab: WORLDINFO_TAB.main, icon: 'fa-sliders', text: 'Main', body: loreBaseBooksCard() + loreBaseModelCard() },
+            { tab: WORLDINFO_TAB.main, icon: 'fa-sliders', text: 'Main', body: loreBaseBooksCard() + loreBaseDeliveryCard() + loreBaseModelCard() },
             { tab: WORLDINFO_TAB.entityLore, icon: 'fa-users-viewfinder', text: 'Entity-Lore', body: entityLoreCard() },
             { tab: WORLDINFO_TAB.tester, icon: 'fa-flask', text: 'LoreBase tester', body: loreBaseTesterCard() },
         ],
